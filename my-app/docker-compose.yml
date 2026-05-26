@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: channelqa
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    # Host 5432 is often taken by a local PostgreSQL install; map 5433 → container 5432.
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d channelqa"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+      start_period: 5s
+
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/channelqa
+      SESSION_SECRET: docker-dev-session-secret-min-32-characters-long
+      NODE_ENV: production
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - uploads:/app/uploads
+
+volumes:
+  pgdata:
+  uploads:
